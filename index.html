@@ -793,6 +793,53 @@
     .footer-links { justify-content: center; }
   }
 
+  /* ── SCROLL TAGLINE ───────────────────── */
+  .scroll-tagline {
+    position: fixed;
+    bottom: 28px;
+    left: 10vw;
+    z-index: 50;
+    font-size: 0.72rem;
+    letter-spacing: 0.8px;
+    color: var(--warm-gray);
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.5s ease, transform 0.5s ease;
+    pointer-events: none;
+    user-select: none;
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+  }
+
+  .scroll-tagline.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .scroll-tagline-static {
+    color: var(--warm-gray);
+  }
+
+  .scroll-tagline-word {
+    color: var(--accent-light);
+    font-style: italic;
+    font-family: 'DM Serif Display', serif;
+    font-size: 0.85rem;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+    display: inline-block;
+  }
+
+  .scroll-tagline-word.fade {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+
+  @media (max-width: 560px) {
+    .scroll-tagline { left: 6vw; bottom: 20px; }
+  }
+
+  /* ── RESPONSIVE ────────────────────────── */
   @media (max-width: 560px) {
     nav { padding: 0 5vw; }
     .nav-links { display: none; }
@@ -806,6 +853,12 @@
 </style>
 </head>
 <body>
+
+<!-- ── SCROLL TAGLINE ────────────────────── -->
+<div class="scroll-tagline" aria-hidden="true">
+  <span class="scroll-tagline-static">making things run</span>
+  <span class="scroll-tagline-word">better</span>
+</div>
 
 <!-- ── NAV ───────────────────────────────── -->
 <nav>
@@ -1172,6 +1225,48 @@
       update();
     });
   });
+
+  // ── SCROLL TAGLINE ───────────────────────
+  const tagline = document.querySelector('.scroll-tagline');
+  const taglineWord = document.querySelector('.scroll-tagline-word');
+  const hero = document.querySelector('.hero');
+
+  let currentWord = 'better';
+
+  function setWord(word) {
+    if (word === currentWord) return;
+    taglineWord.classList.add('fade');
+    setTimeout(() => {
+      taglineWord.textContent = word;
+      taglineWord.classList.remove('fade');
+      currentWord = word;
+    }, 250);
+  }
+
+  // Hide when hero is in view, show when past it
+  new IntersectionObserver(([entry]) => {
+    tagline.classList.toggle('visible', !entry.isIntersecting);
+  }, { threshold: 0.15 }).observe(hero);
+
+  // Word per section
+  const wordMap = [
+    { el: document.querySelectorAll('.featured-project')[0], word: 'compliant' },
+    { el: document.querySelectorAll('.featured-project')[1], word: 'smoother'  },
+    { el: document.querySelectorAll('.featured-project')[2], word: 'cleaner'   },
+    { el: document.querySelectorAll('.featured-project')[3], word: 'simpler'   },
+    { el: document.querySelector('.about-section'),          word: 'better'    },
+    { el: document.querySelector('.cta-section'),            word: 'better'    },
+  ];
+
+  const sectionObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      const match = wordMap.find(m => m.el === entry.target);
+      if (match) setWord(match.word);
+    });
+  }, { threshold: 0.3 });
+
+  wordMap.forEach(m => { if (m.el) sectionObserver.observe(m.el); });
 
   // ── MOBILE MENU ──────────────────────────
   const toggle = document.querySelector('.nav-toggle');
